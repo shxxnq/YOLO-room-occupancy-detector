@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>部室空室状況</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Yu Gothic", sans-serif;
+    }
+
+    body {
+      background: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      width: 900px;
+      background: white;
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    .title {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .title h1 {
+      font-size: 48px;
+      color: #0f172a;
+    }
+
+    .title p {
+      color: #64748b;
+      margin-top: 10px;
+      font-size: 18px;
+    }
+
+    .status-box {
+      border: 3px solid #86efac;
+      background: #f0fdf4;
+      border-radius: 18px;
+      padding: 30px;
+      margin-bottom: 30px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .status-box.closed {
+      border-color: #fca5a5;
+      background: #fef2f2;
+    }
+
+    .status-icon {
+      font-size: 60px;
+    }
+
+    .status-text h2 {
+      font-size: 50px;
+      margin-bottom: 5px;
+    }
+
+    .status-text p {
+      color: #475569;
+      font-size: 20px;
+    }
+
+    .info-area {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .info-card {
+      background: #f8fafc;
+      border-radius: 16px;
+      padding: 25px;
+    }
+
+    .info-title {
+      color: #475569;
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+
+    .info-value {
+      font-size: 48px;
+      font-weight: bold;
+      color: #0f172a;
+    }
+
+    @media (max-width: 700px) {
+      .container {
+        width: 100%;
+        padding: 20px;
+      }
+
+      .title h1 {
+        font-size: 34px;
+      }
+
+      .status-text h2 {
+        font-size: 38px;
+      }
+
+      .info-area {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <div class="title">
+      <h1>部室空室状況</h1>
+      <p>リアルタイム人物検出</p>
+    </div>
+
+    <div class="status-box" id="statusBox">
+      <div class="status-icon" id="statusIcon">⏳</div>
+      <div class="status-text">
+        <h2 id="statusText">取得中</h2>
+        <p id="statusSub">しばらくお待ちください</p>
+      </div>
+    </div>
+
+    <div class="info-area">
+      <div class="info-card">
+        <div class="info-title">検出人数</div>
+        <div class="info-value" id="peopleCount">--</div>
+      </div>
+      <div class="info-card">
+        <div class="info-title">最終更新</div>
+        <div class="info-value" style="font-size: 32px;" id="updateTime">--:--</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // 相対パスにすることで、PC自身からもスマホ/他PCからも同じように動作する
+    const API_URL = "/api/count";
+    const POLL_INTERVAL_MS = 1000;
+
+    const el = {
+      statusBox:   document.getElementById("statusBox"),
+      statusIcon:  document.getElementById("statusIcon"),
+      statusText:  document.getElementById("statusText"),
+      statusSub:   document.getElementById("statusSub"),
+      peopleCount: document.getElementById("peopleCount"),
+      updateTime:  document.getElementById("updateTime"),
+    };
+
+    function getCurrentTime() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, "0");
+      const m = String(now.getMinutes()).padStart(2, "0");
+      return `${h}:${m}`;
+    }
+
+    function renderOpen(count) {
+      el.statusBox.classList.remove("closed");
+      el.statusIcon.textContent = "✅";
+      el.statusText.textContent = "開室";
+      el.statusSub.textContent  = "誰かいます";
+      el.peopleCount.textContent = `${count}人`;
+      el.updateTime.textContent  = getCurrentTime();
+    }
+
+    function renderClosed() {
+      el.statusBox.classList.add("closed");
+      el.statusIcon.textContent = "❌";
+      el.statusText.textContent = "閉室";
+      el.statusSub.textContent  = "誰もいません";
+      el.peopleCount.textContent = "0人";
+      el.updateTime.textContent  = getCurrentTime();
+    }
+
+    function renderError() {
+      el.statusBox.classList.add("closed");
+      el.statusIcon.textContent = "⚠️";
+      el.statusText.textContent = "エラー";
+      el.statusSub.textContent  = "サーバーに接続できません";
+    }
+
+    async function update() {
+      try {
+        const res  = await fetch(API_URL);
+        const data = await res.json();
+
+        if (data.status === "initializing") {
+          return; // 初期化中は表示をそのまま維持
+        }
+
+        if (data.count >= 1) {
+          renderOpen(data.count);
+        } else {
+          renderClosed();
+        }
+      } catch {
+        renderError();
+      }
+    }
+
+    update();
+    setInterval(update, POLL_INTERVAL_MS);
+  </script>
+</body>
+</html>
