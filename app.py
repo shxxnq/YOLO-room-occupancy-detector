@@ -9,7 +9,7 @@ model = YOLO("yolov8n.pt")
 person_count = 0
 lock = threading.Lock()
 
-# 検出信頼度のしきい値（誤検出が多い/検出されない場合はここを調整）
+
 CONF_THRESHOLD = 0.4
 
 
@@ -55,5 +55,6 @@ def api_count():
 
 
 if __name__ == "__main__":
-    # host="0.0.0.0" にすることで、同じWi-Fi内の他端末（スマホ等）からもアクセス可能になる
     app.run(host="0.0.0.0", port=5000, debug=False)
+
+#58行目で同じWIFIじゃなくてもアクセスできる土台はできるようになってる
